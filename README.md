@@ -2,21 +2,69 @@
   <img src="assets/logo.png" alt="Sootio Logo" width="150">
 </p>
 
-<h1 align="center">Sootio - The Ultimate Stremio Debrid Addon</h1>
+<h1 align="center">Sootio - Self-Hosted Stremio Debrid Addon (ARM64 / AMD64)</h1>
 
 <p align="center">
-  <i>Sootio is an intelligent, multi-source streaming engine for Stremio that delivers the highest quality cached torrents, Usenet downloads, and direct HTTP streams from your Debrid services with smart tiered prioritization.</i>
+  <i>Production-ready, low-resource self-hosted fork of <a href="https://github.com/sooti/sootio-stremio-addon">sooti/sootio-stremio-addon</a> tuned for ARM64/AMD64 Docker hosts (e.g., Oracle Cloud Always Free <code>aarch64</code> VMs, 512 MB–1 GB RAM).</i>
 </p>
 
-<p align="center">
-  <a href="#"><img src="https://img.shields.io/badge/version-1.4.7-blue.svg" alt="Version"></a>
-  <a href="#"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License"></a>
-  <a href="#"><img src="https://img.shields.io/badge/node-%5E20.x-brightgreen.svg" alt="Node Version"></a>
-</p>
+## Self-Hosted Quick Start (Docker / Watchtower)
+
+Prebuilt multi-arch images (`linux/amd64`, `linux/arm64`) are published to:
+- **Docker Hub:** `andreeesee/sootio:latest`
+- **GitHub Container Registry:** `ghcr.io/andreeesee/sootio:latest`
+
+### 1. Prepare Environment & Network
+
+```bash
+cp .env.example .env
+# Edit .env and set JACKETT_API_KEY (and optional TMDB_API_KEY / ADDON_URL)
+
+# Ensure the shared stack network exists
+docker network create aio_net || true
+```
+
+### 2. Start with Docker Compose
+
+```bash
+docker compose up -d
+```
+
+Verify the addon is healthy:
+
+```bash
+curl -sf http://localhost:55771/manifest.json
+```
+
+### 3. Optional: Build Locally (with or without Chromium)
+
+By default, `INSTALL_CHROMIUM=false` keeps the image lightweight (~350 MB smaller). If you need Puppeteer/BTDigg stealth browser support, pass `--build-arg INSTALL_CHROMIUM=true`:
+
+```bash
+# Lightweight ARM64 build (default)
+docker buildx build --platform linux/arm64 -t andreeesee/sootio:latest --load .
+
+# With Chromium enabled
+docker buildx build --platform linux/arm64 --build-arg INSTALL_CHROMIUM=true -t andreeesee/sootio:latest --load .
+```
+
+### 4. AIOStreams + Traefik + Authelia Integration Note
+
+> **Important:** When Sootio is exposed externally behind **Traefik + Authelia**, configure **AIOStreams** on the same Docker network (`aio_net`) to connect via the internal container URL:
+>
+> ```text
+> http://sootio:55771/<config>/manifest.json
+> ```
+>
+> If AIOStreams must reach Sootio through your public domain instead, add an Authelia bypass rule for `/manifest.json` and `/stream/` — otherwise Authelia returns an HTML login redirect and AIOStreams fails with `Unexpected token '<'`.
+
+### 5. Watchtower Auto-Updates
+
+`compose.yaml` uses `image: andreeesee/sootio:latest` with `restart: unless-stopped` (and no `watchtower.enable=false` label), so Watchtower will automatically pull and recreate the container when new images are published.
 
 ---
 
-## ✨ Key Features
+## Upstream Overview & Features
 
 ### 🎯 Multiple Content Sources
 - **7 Debrid Providers**: Real-Debrid, All-Debrid, TorBox, Premiumize, OffCloud, Debrid-Link, Debrider.app

@@ -1,0 +1,65 @@
+# =============================================================================
+# Sootio Self-Hosted Docker Compose (ARM64 / AMD64, 512 MB RAM tuned)
+#
+# NOTE (AIOStreams + Traefik + Authelia):
+# If Sootio is exposed externally behind Traefik + Authelia, configure
+# AIOStreams on the shared `aio_net` Docker network to connect directly via:
+#   http://sootio:55771/<config>/manifest.json
+# Otherwise, exclude `/manifest.json` and `/stream/` from Authelia to avoid
+# HTML login redirects (`Unexpected token '<'`).
+# =============================================================================
+
+services:
+  sootio:
+    image: andreeesee/sootio:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_CHROMIUM: "false"
+    container_name: sootio
+    restart: unless-stopped
+    cpus: 0.5
+    mem_limit: 512m
+    mem_reservation: 64m
+    ports:
+      - "${PORT:-55771}:55771"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: ${PORT:-55771}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DEBRID_DEBUG_LOGS: ${DEBRID_DEBUG_LOGS:-false}
+      RD_DEBUG_LOGS: ${RD_DEBUG_LOGS:-false}
+      SQLITE_DEBUG_LOGS: ${SQLITE_DEBUG_LOGS:-false}
+      MAX_WORKERS: ${MAX_WORKERS:-2}
+      UV_THREADPOOL_SIZE: ${UV_THREADPOOL_SIZE:-16}
+      ZILEAN_ENABLED: ${ZILEAN_ENABLED:-true}
+      ZILEAN_URL: ${ZILEAN_URL:-http://zilean:8181}
+      ZILEAN_LIMIT: ${ZILEAN_LIMIT:-200}
+      JACKETT_ENABLED: ${JACKETT_ENABLED:-true}
+      JACKETT_URL: ${JACKETT_URL:-http://jackett:9117}
+      JACKETT_API_KEY: ${JACKETT_API_KEY:-}
+      STREMTHRU_ENABLED: ${STREMTHRU_ENABLED:-true}
+      STREMTHRU_URL: ${STREMTHRU_URL:-http://stremthru:8080}
+      CACHE_BACKEND: ${CACHE_BACKEND:-sqlite}
+      SQLITE_CACHE_ENABLED: ${SQLITE_CACHE_ENABLED:-true}
+      SQLITE_CACHE_TTL_DAYS: ${SQLITE_CACHE_TTL_DAYS:-90}
+      SCRAPER_TIMEOUT: ${SCRAPER_TIMEOUT:-5000}
+      TMDB_FALLBACK_ENABLED: ${TMDB_FALLBACK_ENABLED:-true}
+    volumes:
+      # Named volume ensures proper ownership for non-root `node` user (UID 1000).
+      # You may replace with a host bind mount (e.g., ./data:/app/data) owned by 1000:1000.
+      - sootio-data:/app/data
+    networks:
+      - aio_net
+
+volumes:
+  sootio-data:
+
+networks:
+  aio_net:
+    external: true
