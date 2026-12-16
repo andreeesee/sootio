@@ -26,8 +26,13 @@ temp
 
 # Docker stuff
 Dockerfile
+compose.yaml
 docker-compose.yml
 docker-compose.override.yml
+k8s
+docker-rotating-proxy
+media-file-server
+beamup.json
 
 # IDE/editor
 .vscode
@@ -40,12 +45,22 @@ docker-compose.override.yml
 .env.local
 .env.*.local
 
-# Tests & coverage
+# Tests, scratch scripts & backups
 coverage
 *.test.js
 *.spec.js
 *.test.ts
 *.spec.ts
+test-*
+test.txt
+fix.txt
+*.backup
+*.bak
+.claude
+CLAUDE.md
+FILE_SERVER_README.md
+HTTP-HEALTH-CHECK.md
+USENET_FEATURE.md
 
 # Misc large things (tune this to your repo)
 uploads
